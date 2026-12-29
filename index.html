@@ -115,6 +115,8 @@ svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:
 #toast{position:fixed;left:14px;right:14px;bottom:calc(var(--bot) + 92px);z-index:40;display:flex;justify-content:center;pointer-events:none}
 #toast div{background:var(--ink);color:#fff;border-radius:14px;padding:4px 16px;min-height:48px;display:flex;align-items:center;gap:12px;max-width:500px;pointer-events:auto}
 #toast button{min-height:48px;padding:0 6px;color:#FFD688;font-weight:700}
+#pull{position:fixed;top:var(--top);left:50%;width:44px;height:44px;margin:-52px 0 0 -22px;border-radius:50%;background:var(--card);color:var(--soft);display:grid;place-items:center;box-shadow:0 2px 10px #12353b33;z-index:15;visibility:hidden}
+#pull.ready{color:var(--teal)}
 #shield{position:fixed;inset:0;background:var(--bg);z-index:99;display:none}
 body.shield #shield{display:block}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -124,11 +126,12 @@ body.shield #shield{display:block}
 <div id="app"></div>
 <div id="sheet"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="pull" aria-hidden="true"></div>
 <div id="shield" aria-hidden="true"></div>
 <script>
 'use strict';
-const VERSION = '1.2', VDATE = '29.12.2026';
-const HISTORY = [['1.2', '29.12.2026', 'בסרגל למעלה מופיעים רק מספר אישי וטלפון. שאר הנתונים נמצאים ב"כל הנתונים".'], ['1.1', '29.12.2026', 'כתובת קבועה: אפשר להתקין במסך הבית, לעבוד בלי אינטרנט, ולקבל עדכונים בלי קובץ חדש.'], ['1.0', '27.12.2026', 'הגרסה הראשונה: קריאת הגיליון "אלפון", חיפוש שם חכם, בחירת נתונים, העתקה ושליחה בוואטסאפ.']];
+const VERSION = '1.3', VDATE = '29.12.2026';
+const HISTORY = [['1.3', '29.12.2026', 'גרירת המסך למטה בודקת אם יש גרסה חדשה. אם אלפון פתוח, הוא נשאר פתוח.'], ['1.2', '29.12.2026', 'בסרגל למעלה מופיעים רק מספר אישי וטלפון. שאר הנתונים נמצאים ב"כל הנתונים".'], ['1.1', '29.12.2026', 'כתובת קבועה: אפשר להתקין במסך הבית, לעבוד בלי אינטרנט, ולקבל עדכונים בלי קובץ חדש.'], ['1.0', '27.12.2026', 'הגרסה הראשונה: קריאת הגיליון "אלפון", חיפוש שם חכם, בחירת נתונים, העתקה ושליחה בוואטסאפ.']];
 const SHEET = 'אלפון', KEYCOL = 'שם בדיווחים';
 
 const $ = s => document.querySelector(s);
@@ -139,7 +142,7 @@ const I = {
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>', info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h6M8 13h2M14 13h2M8 17h2M14 17h2"/>',
-  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>', list: '<path d="M3 6h.01M8 6h13M3 12h.01M8 12h13M3 18h.01M8 18h13"/>'
+  again: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>', lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>', list: '<path d="M3 6h.01M8 6h13M3 12h.01M8 12h13M3 18h.01M8 18h13"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 
@@ -468,7 +471,7 @@ function mainScreen() {
       <button class="tb" data-a="close">קובץ אחר</button><button class="ib" data-a="info" aria-label="פרטיות ומידע">${ic('info')}</button></div>
     <div class="search">${ic('search')}<input id="q" type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="שם, חלק משם או כינוי" aria-label="חיפוש שם">
       <button class="ib" id="clr" data-a="clear" aria-label="ניקוי החיפוש" hidden>${ic('x')}</button><button class="ib" id="arrow" data-a="all" aria-label="כל הרשימה" aria-expanded="false">${ic('down')}</button></div>
-    <div id="body"></div></main>
+    <div class="upd" id="upd" role="status" hidden></div><div id="body"></div></main>
     <div class="act" id="act" hidden><div><button id="send" data-a="send">${ic('chat')}שליחה בוואטסאפ</button><button id="copy" data-a="copy">${ic('copy')}העתקה</button></div></div>`;
   const q = $('#q');
   q.oninput = () => { S.q = q.value; S.all = false; if (!S.q) { S.queue = []; S.asking = false; } paint(); };
@@ -477,7 +480,7 @@ function mainScreen() {
     const t = (e.clipboardData || {getData: () => ''}).getData('text'); if (!/[\r\n]/.test(t.trim())) return;
     e.preventDefault(); q.setRangeText(t.trim().replace(/\s*[\r\n]+\s*/g, ', '), q.selectionStart, q.selectionEnd, 'end'); q.oninput();
   };
-  paint();
+  updLine(); paint();
 }
 const names = t => t.split(/[,،;\n]+/).map(x => x.trim()).filter(x => norm(x));
 const personRow = p => { const o = [norm(p.full) !== norm(p.name) ? p.full : '', p.sub].filter(Boolean).join(', '); return `<button class="row" data-a="pick" data-id="${p.id}"><span><b>${esc(p.name)}</b>${o ? `<small>${esc(o)}</small>` : ''}</span>${ic('left')}</button>`; };
@@ -617,18 +620,45 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) docum
 addEventListener('pageshow', shieldOff); addEventListener('focus', shieldOff); addEventListener('pointerdown', shieldOff, true);
 
 /* updates: the page itself has no network access; the service worker compares version numbers and answers in words */
-let upd = ['', ''];
-function updLine() { const e = $('#upd'); if (e) e.innerHTML = `<span>${esc(upd[0])}</span>${upd[1] ? `<button class="tb" data-a="${upd[1]}">${upd[1] === 'reload' ? 'עדכון עכשיו' : 'בדיקה חוזרת'}</button>` : ''}`; }
-async function checkUpdate() {
+let upd = ['', ''], checking = false;
+const online = /^http/.test(location.protocol) && 'serviceWorker' in navigator;
+function updLine() {                       // with a file open, the line appears only when there is something to update
+  const e = $('#upd'); if (!e) return;
+  e.hidden = !!B && upd[1] !== 'reload';
+  e.innerHTML = `<span>${esc(upd[0])}${B ? ' אחרי העדכון בוחרים את הקובץ שוב.' : ''}</span>${upd[1] ? `<button class="tb" data-a="${upd[1]}">${upd[1] === 'reload' ? 'עדכון עכשיו' : 'בדיקה חוזרת'}</button>` : ''}`;
+}
+async function checkUpdate(say) {          // say: the user refreshed, so the answer also pops up
+  if (!online) { if (say) toast('בדיקת עדכון פועלת רק בכתובת הקבועה של הכלי.'); return; }
+  if (checking) return;
+  checking = true;
   const set = (...a) => { upd = a; updLine(); };
-  set('בודק אם יש גרסה חדשה…', '');
+  if (say) toast('בודק…', 9000);
+  if (upd[1] !== 'reload') set('בודק אם יש גרסה חדשה…', '');
   const v = await Promise.race([new Promise(ok => setTimeout(ok, 8000)), navigator.serviceWorker.ready.then(r => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = e => ok(e.data); r.active.postMessage('version', [c.port2]); }))]);
+  checking = false;
   if (!v) set('אין חיבור, לא נבדק אם יש גרסה חדשה.', 'check');
   else if (v === VERSION) set('זו הגרסה האחרונה.', '');
   else set(`יש גרסה חדשה (${v}).`, 'reload');
+  if (say) toast(!v ? 'אין חיבור, לא נבדק' : v === VERSION ? `זו הגרסה האחרונה (${VERSION})` : `יש גרסה חדשה (${v}). אפשר לעדכן בלחיצה על "עדכון עכשיו".`, 4000);
 }
+/* pull down to refresh. With a file open only the check runs, because a real reload would close the file */
+let pull = null;
+const pullEl = $('#pull'); pullEl.innerHTML = ic('again');
+const pullShow = d => { pullEl.style.visibility = d ? 'visible' : ''; pullEl.style.transform = d ? `translateY(${Math.min(d, 110)}px) rotate(${d * 2}deg)` : ''; pullEl.classList.toggle('ready', d >= 80); };
+document.addEventListener('touchstart', e => { pull = e.touches.length === 1 && scrollY <= 0 && !sheets.length ? {x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0, on: false} : null; pullShow(0); }, {passive: true});
+document.addEventListener('touchmove', e => {
+  if (!pull) return;
+  const x = e.touches[0].clientX - pull.x, y = e.touches[0].clientY - pull.y;
+  if (!pull.on) { if (Math.abs(x) < 8 && Math.abs(y) < 8) return; if (y <= Math.abs(x) || scrollY > 0) { pull = null; return; } pull.on = true; }
+  if (e.cancelable) e.preventDefault();
+  pull.d = Math.max(0, y * .5); pullShow(pull.d);
+}, {passive: false});
+document.addEventListener('touchend', () => { const go = pull && pull.d >= 80; pull = null; pullShow(0); if (!go) return; if (B || !online) checkUpdate(true); else location.reload(); });
+document.addEventListener('touchcancel', () => { pull = null; pullShow(0); });
+
+const RELOADED = (performance.getEntriesByType('navigation')[0] || {}).type === 'reload';
 loadScreen();
-if (/^http/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(checkUpdate, () => { upd = ['העבודה בלי אינטרנט לא זמינה בדפדפן הזה.', '']; updLine(); });
+if (online) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(() => checkUpdate(RELOADED), () => { upd = ['העבודה בלי אינטרנט לא זמינה בדפדפן הזה.', '']; updLine(); });
 </script>
 </body>
 </html>
