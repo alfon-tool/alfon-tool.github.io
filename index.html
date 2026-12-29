@@ -142,8 +142,8 @@ body.shield #shield{display:block}
 <div id="shield" aria-hidden="true"></div>
 <script>
 'use strict';
-const VERSION = '1.4', VDATE = '29.12.2026';
-const HISTORY = [['1.4', '29.12.2026', 'הדבקת רשימת שמות והכנת רשימה ממוספרת עם הנתון שבוחרים, כולל כותרות כמו רכב 66.'], ['1.3', '29.12.2026', 'גרירת המסך למטה בודקת אם יש גרסה חדשה. אם אלפון פתוח, הוא נשאר פתוח.'], ['1.2', '29.12.2026', 'בסרגל למעלה מופיעים רק מספר אישי וטלפון. שאר הנתונים נמצאים ב"כל הנתונים".'], ['1.1', '29.12.2026', 'כתובת קבועה: אפשר להתקין במסך הבית, לעבוד בלי אינטרנט, ולקבל עדכונים בלי קובץ חדש.'], ['1.0', '27.12.2026', 'הגרסה הראשונה: קריאת הגיליון "אלפון", חיפוש שם חכם, בחירת נתונים, העתקה ושליחה בוואטסאפ.']];
+const VERSION = '1.5', VDATE = '29.12.2026';
+const HISTORY = [['1.5', '29.12.2026', 'ברשימה ממוספרת, מי שלא נמצא מופיע בשם שהודבק ולידו מה חסר, למשל: אין מספר טלפון.'], ['1.4', '29.12.2026', 'הדבקת רשימת שמות והכנת רשימה ממוספרת עם הנתון שבוחרים, כולל כותרות כמו רכב 66.'], ['1.3', '29.12.2026', 'גרירת המסך למטה בודקת אם יש גרסה חדשה. אם אלפון פתוח, הוא נשאר פתוח.'], ['1.2', '29.12.2026', 'בסרגל למעלה מופיעים רק מספר אישי וטלפון. שאר הנתונים נמצאים ב"כל הנתונים".'], ['1.1', '29.12.2026', 'כתובת קבועה: אפשר להתקין במסך הבית, לעבוד בלי אינטרנט, ולקבל עדכונים בלי קובץ חדש.'], ['1.0', '27.12.2026', 'הגרסה הראשונה: קריאת הגיליון "אלפון", חיפוש שם חכם, בחירת נתונים, העתקה ושליחה בוואטסאפ.']];
 const SHEET = 'אלפון', KEYCOL = 'שם בדיווחים';
 
 const $ = s => document.querySelector(s);
@@ -552,6 +552,7 @@ function parseList(text) {
     if (!/[,،;]/.test(line)) line = line.replace(/^\d{1,3}\s*[-–]\s*(?=[a-z\u05D0-\u05EA])/i, '');
     const parts = line.split(/[,،;]+/).map(x => x.trim()).filter(Boolean);
     for (let s of parts) {
+      s = s.replace(/(^|\s)אין\s.+$/, ''); if (!s) continue; // a list this tool made, pasted again
       let note = '', head = '', m;
       if (!isHead(s) && (m = s.match(ROLE)) && LET.test(s.replace(ROLE, ' '))) { note = m[2]; s = s.replace(ROLE, ' ').replace(/^[\s:()–-]+|[\s:()–-]+$/g, ''); }
       if (!note && (m = s.match(/^(.*?):(?!\d)\s*(.*)$/)) && m[1].trim()) [, head, s] = m;
@@ -580,13 +581,14 @@ function splitNames(q) {
   }
   return out.length > 1 ? out : null;
 }
+const lacks = c => 'אין ' + (c.s === 'טלפון' ? 'מספר טלפון' : c.s);
 const openRows = () => S.items.filter(x => x.q && x.id === null).length;
 function listText() {
   let n = 0; const out = [];
   for (const x of S.items) {
     if (x.h) { n = 0; out.push((out.length ? '\n' : '') + `*${x.h}*`); continue; }
     const note = x.note ? ` (${x.note})` : ''; n++;
-    out.push(x.id === null ? `${n}. ${x.q}${note} - לא זוהה באלפון` : `${n}. ${B.people[x.id].name}${note} ${chosen().map(c => B.people[x.id].v[c.i] || MISSING).join(', ')}`);
+    out.push(x.id === null ? `${n}. ${x.q}${note} ${chosen().map(lacks).join(', ')}` : `${n}. ${B.people[x.id].name}${note} ${chosen().map(c => B.people[x.id].v[c.i] || lacks(c)).join(', ')}`);
   }
   return out.join('\n');
 }
@@ -598,7 +600,7 @@ function listView() {
     const p = x.id === null ? null : B.people[x.id], note = x.note ? ` (${x.note})` : ''; n++;
     if (!p) return `<button class="row" data-a="li" data-k="${k}"><span><b>${n}. ${esc(x.q + note)}</b><small class="red">${look(x.q).length ? 'לא ברור מי זה. לחיצה לבחירה' : 'לא נמצא באלפון. לחיצה לבדיקה'}</small></span>${ic('left')}</button>`;
     const info = [p.sub, norm(x.q) !== norm(p.name) ? `מתוך "${x.q}"` : ''].filter(Boolean).join(', ');
-    return `<button class="row" data-a="li" data-k="${k}"><span><b>${n}. ${esc(p.name + note)} ${chosen().map(c => p.v[c.i] ? `<bdi class="lv">${esc(p.v[c.i])}</bdi>` : `<span class="red">${MISSING}</span>`).join(', ')}</b>${info ? `<small>${esc(info)}</small>` : ''}${many[x.id] > 1 ? '<small class="red">מופיע ברשימה יותר מפעם אחת</small>' : ''}</span>${ic('left')}</button>`;
+    return `<button class="row" data-a="li" data-k="${k}"><span><b>${n}. ${esc(p.name + note)} ${chosen().map(c => p.v[c.i] ? `<bdi class="lv">${esc(p.v[c.i])}</bdi>` : `<span class="red">${esc(lacks(c))}</span>`).join(', ')}</b>${info ? `<small>${esc(info)}</small>` : ''}${many[x.id] > 1 ? '<small class="red">מופיע ברשימה יותר מפעם אחת</small>' : ''}</span>${ic('left')}</button>`;
   }).join('')}</div>`;
 }
 function pasteSheet() {
@@ -623,7 +625,7 @@ function guarded(act) {                    // unclear names are never sent witho
   if (!ready()) return;
   const n = S.view === 'list' ? openRows() : 0;
   if (!n) { DO[act](); return; }
-  openSheet(n === 1 ? 'שם אחד לא ברור' : `${n} שמות לא ברורים`, `<p>${n === 1 ? 'לידו' : 'לידם'} ייכתב "לא זוהה באלפון", בלי נתון.</p><div class="two"><button class="main" data-a="shut">חזרה לרשימה</button><button class="tb" data-a="force" data-act="${act}">להמשיך בכל זאת</button></div>`);
+  openSheet(n === 1 ? 'שם אחד לא ברור' : `${n} שמות לא ברורים`, `<p>${n === 1 ? 'לידו' : 'לידם'} ייכתב "${esc(chosen().map(lacks).join(', '))}", גם אם האדם נמצא באלפון ופשוט לא נבחר.</p><div class="two"><button class="main" data-a="shut">חזרה לרשימה</button><button class="tb" data-a="force" data-act="${act}">להמשיך בכל זאת</button></div>`);
 }
 const DO = {send: () => send(), copy: () => copy(message(), 'הועתק. עכשיו אפשר להדביק בוואטסאפ.')};
 
