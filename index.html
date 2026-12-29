@@ -92,6 +92,18 @@ svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .empty{text-align:center;color:var(--soft);padding:34px 12px}
 .empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
 .warn{font-size:14px;color:var(--bad);margin:0 4px 12px}
+.red{color:var(--bad)!important}.teal{color:var(--teal)!important}
+.gh{background:var(--teal-soft)}.gh b{color:var(--teal)}
+.lv{color:var(--teal);white-space:nowrap}
+.row b .red{font-size:16px;font-weight:500}
+.ov.up{align-items:flex-start;padding-top:var(--top)}.ov.up .sh{border-radius:0 0 22px 22px}
+#lt{display:block;width:100%;height:32vh;border:2px solid var(--line);border-radius:14px;padding:12px;font-size:18px;line-height:1.5;color:var(--ink);background:var(--bg);resize:none;outline:0}
+#lt:focus{border-color:var(--teal)}
+.search.in{background:var(--bg)}
+.bd .row{padding:8px 4px}
+.two{display:flex;gap:10px;margin-top:12px}
+.main{flex:1;min-height:56px;border-radius:16px;background:var(--sun);color:var(--sun-ink);font-weight:700;font-size:17px}
+.paste{display:flex;align-items:center;gap:8px;margin:-6px 0 4px}
 
 .act{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(var(--bot) + 12px);z-index:5}
 .act div{max-width:512px;margin:0 auto;display:flex;gap:10px}
@@ -130,8 +142,8 @@ body.shield #shield{display:block}
 <div id="shield" aria-hidden="true"></div>
 <script>
 'use strict';
-const VERSION = '1.3', VDATE = '29.12.2026';
-const HISTORY = [['1.3', '29.12.2026', 'גרירת המסך למטה בודקת אם יש גרסה חדשה. אם אלפון פתוח, הוא נשאר פתוח.'], ['1.2', '29.12.2026', 'בסרגל למעלה מופיעים רק מספר אישי וטלפון. שאר הנתונים נמצאים ב"כל הנתונים".'], ['1.1', '29.12.2026', 'כתובת קבועה: אפשר להתקין במסך הבית, לעבוד בלי אינטרנט, ולקבל עדכונים בלי קובץ חדש.'], ['1.0', '27.12.2026', 'הגרסה הראשונה: קריאת הגיליון "אלפון", חיפוש שם חכם, בחירת נתונים, העתקה ושליחה בוואטסאפ.']];
+const VERSION = '1.4', VDATE = '29.12.2026';
+const HISTORY = [['1.4', '29.12.2026', 'הדבקת רשימת שמות והכנת רשימה ממוספרת עם הנתון שבוחרים, כולל כותרות כמו רכב 66.'], ['1.3', '29.12.2026', 'גרירת המסך למטה בודקת אם יש גרסה חדשה. אם אלפון פתוח, הוא נשאר פתוח.'], ['1.2', '29.12.2026', 'בסרגל למעלה מופיעים רק מספר אישי וטלפון. שאר הנתונים נמצאים ב"כל הנתונים".'], ['1.1', '29.12.2026', 'כתובת קבועה: אפשר להתקין במסך הבית, לעבוד בלי אינטרנט, ולקבל עדכונים בלי קובץ חדש.'], ['1.0', '27.12.2026', 'הגרסה הראשונה: קריאת הגיליון "אלפון", חיפוש שם חכם, בחירת נתונים, העתקה ושליחה בוואטסאפ.']];
 const SHEET = 'אלפון', KEYCOL = 'שם בדיווחים';
 
 const $ = s => document.querySelector(s);
@@ -469,9 +481,9 @@ function mainScreen() {
   $('#app').innerHTML = `<main class="wrap bar">
     <div class="top"><div class="f"><strong>${n === 1 ? 'אדם אחד' : n + ' אנשים'} באלפון</strong>${B.date ? `הקובץ מתאריך ${p2(B.date.getDate())}/${p2(B.date.getMonth() + 1)}/${B.date.getFullYear()}` : ''}</div>
       <button class="tb" data-a="close">קובץ אחר</button><button class="ib" data-a="info" aria-label="פרטיות ומידע">${ic('info')}</button></div>
-    <div class="search">${ic('search')}<input id="q" type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="שם, חלק משם או כינוי" aria-label="חיפוש שם">
+    <div class="search" id="sb">${ic('search')}<input id="q" type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="שם, חלק משם או כינוי" aria-label="חיפוש שם">
       <button class="ib" id="clr" data-a="clear" aria-label="ניקוי החיפוש" hidden>${ic('x')}</button><button class="ib" id="arrow" data-a="all" aria-label="כל הרשימה" aria-expanded="false">${ic('down')}</button></div>
-    <div class="upd" id="upd" role="status" hidden></div><div id="body"></div></main>
+    <div class="upd" id="upd" role="status" hidden></div><div id="lb" class="top"></div><div id="body"></div></main>
     <div class="act" id="act" hidden><div><button id="send" data-a="send">${ic('chat')}שליחה בוואטסאפ</button><button id="copy" data-a="copy">${ic('copy')}העתקה</button></div></div>`;
   const q = $('#q');
   q.oninput = () => { S.q = q.value; S.all = false; if (!S.q) { S.queue = []; S.asking = false; } paint(); };
@@ -486,14 +498,17 @@ const names = t => t.split(/[,،;\n]+/).map(x => x.trim()).filter(x => norm(x));
 const personRow = p => { const o = [norm(p.full) !== norm(p.name) ? p.full : '', p.sub].filter(Boolean).join(', '); return `<button class="row" data-a="pick" data-id="${p.id}"><span><b>${esc(p.name)}</b>${o ? `<small>${esc(o)}</small>` : ''}</span>${ic('left')}</button>`; };
 
 function paint() {
-  const open = S.all || !!norm(S.q), body = $('#body');
+  const list = S.view === 'list', open = !list && (S.all || !!norm(S.q)), body = $('#body');
+  $('#sb').hidden = list; $('#lb').hidden = open;
+  $('#lb').innerHTML = list ? '<div class="f"><strong>רשימה ממוספרת</strong></div><button class="tb" data-a="paste">עריכה</button><button class="tb" data-a="home">סגירה</button>'
+    : `<button class="tb paste" data-a="${S.items ? 'tolist' : 'paste'}">${ic('list')}${S.items ? `חזרה לרשימה (${S.items.filter(x => x.q).length})` : 'הדבקת רשימה'}</button>`;
   $('#arrow').setAttribute('aria-expanded', S.all); $('#clr').hidden = !S.q && !S.queue.length;
-  $('#act').hidden = open || !S.sel.length;
+  $('#act').hidden = open || !(list ? S.items : S.sel).length;
   if (open) { body.innerHTML = panel(); return; }
-  const list = [...new Set([...QUICK.map(h => (B.cols.find(c => c.h === h) || {}).i), ...B.cols.filter(c => S.fields.has(c.i)).map(c => c.i)])].filter(i => i !== undefined);
-  const chips = list.map(i => { const c = B.cols.find(c => c.i === i), on = S.fields.has(i); return `<button class="chip" data-a="field" data-i="${i}" aria-pressed="${on}"><span>${on ? ic('check') : ''}${esc(c.s)}</span></button>`; }).join('');
+  const bar = [...new Set([...QUICK.map(h => (B.cols.find(c => c.h === h) || {}).i), ...B.cols.filter(c => S.fields.has(c.i)).map(c => c.i)])].filter(i => i !== undefined);
+  const chips = bar.map(i => { const c = B.cols.find(c => c.i === i), on = S.fields.has(i); return `<button class="chip" data-a="field" data-i="${i}" aria-pressed="${on}"><span>${on ? ic('check') : ''}${esc(c.s)}</span></button>`; }).join('');
   body.innerHTML = `<div class="chips" role="group" aria-label="אילו נתונים לשלוף">${chips}<button class="chip more" data-a="fields"><span>${ic('list')}כל הנתונים</span></button></div>` +
-    (S.sel.length ? S.sel.map(card).join('') + (S.sel.length > 1 ? `<button class="ver" data-a="wipe">ניקוי כל ${S.sel.length} השמות</button>` : '')
+    (list ? listView() : S.sel.length ? S.sel.map(card).join('') + (S.sel.length > 1 ? `<button class="ver" data-a="wipe">ניקוי כל ${S.sel.length} השמות</button>` : '')
       : `${B.noKeyCol ? `<p class="warn">בגיליון אין עמודה "${KEYCOL}". השמות נלקחו משם המשפחה והשם הפרטי.</p>` : B.noKey ? `<p class="warn">${B.noKey === 1 ? 'בשורה אחת' : `ב-${B.noKey} שורות`} חסר "${KEYCOL}". שם מופיע שם המשפחה והשם הפרטי.</p>` : ''}
         <div class="empty"><strong>את מי מחפשים?</strong>אפשר לכתוב חלק מהשם, כינוי או כתיב לא מדויק. לכמה אנשים יחד, מפרידים בפסיק.</div>`);
 }
@@ -517,7 +532,100 @@ function card(s) {
     ${s.from ? `<div class="auto"><span>הושלם מתוך "${esc(s.from)}"</span><button data-a="wrong" data-id="${p.id}">לא התכוונתי</button></div>` : ''}
     ${chosen().map(c => { const v = p.v[c.i]; return v ? `<button class="val" data-a="one" data-id="${p.id}" data-i="${c.i}" aria-label="העתקת ${esc(c.s)}"><span><small>${esc(c.s)}</small><b><bdi>${esc(v)}</bdi></b></span>${ic('copy')}</button>` : `<div class="val"><span><small>${esc(c.s)}</small><b class="no">${MISSING}</b></span></div>`; }).join('') || '<p class="warn" style="margin:10px 0">לא נבחר אף נתון. בוחרים למעלה מה לשלוף.</p>'}</section>`;
 }
-const message = () => [...S.sel].reverse().map(s => { const p = B.people[s.id]; return `*${p.name}*\n` + chosen().map(c => `${c.s}: ${p.v[c.i] || MISSING}`).join('\n'); }).join('\n\n');
+const message = () => S.view === 'list' ? listText() : [...S.sel].reverse().map(s => { const p = B.people[s.id]; return `*${p.name}*\n` + chosen().map(c => `${c.s}: ${p.v[c.i] || MISSING}`).join('\n'); }).join('\n\n');
+
+/* ================= numbered list from pasted names ================= */
+// S.items: headings {h} and people {q: pasted text, note: role, id: person or null}
+const HEADS = 'רכב רכבים צוות קבוצה כיתה מחלקה פלוגה חדר משמרת עמדה אוטובוס מיניבוס טנדר משאית האמר נגמש טנק גיפ סבב חוליה שולחן אוהל'.split(' ').map(w => norm(w)).join('|');
+const isHead = s => new RegExp(`^(${HEADS})(?=\\d| |$)`).test(norm(s));
+const ROLE = /(^|[\s(])(נהג|נהגת|מפקד|מפקדת|חובש|חובשת)(?=$|[\s):–-])/;
+const LET = /[a-z\u05D0-\u05EA]/i;
+let found = new Map();                     // one search per different text while a list is prepared
+const look = q => { let r = found.get(q); if (!r) found.set(q, r = search(q, B.people)); return r; };
+const known = q => { const r = look(q); return r.length > 0 && r[0].s >= .8; };
+const person = (q, note = '') => { const hit = decide(look(q)); return {q, note, id: hit ? hit.p.id : null}; };
+
+function parseList(text) {
+  const out = [];
+  for (let line of text.split(/[\r\n]+/)) {
+    line = clean(line).replace(/[*_~]/g, '').replace(/^\[[^\]]*\d:\d\d[^\]]*\]\s*[^:]{1,40}:\s*/, '').replace(/^[-–—•·▪●\s]+/, '').replace(/^\d{1,3}\s*[.)](?!\d)\s*/, '');
+    if (!/[,،;]/.test(line)) line = line.replace(/^\d{1,3}\s*[-–]\s*(?=[a-z\u05D0-\u05EA])/i, '');
+    const parts = line.split(/[,،;]+/).map(x => x.trim()).filter(Boolean);
+    for (let s of parts) {
+      let note = '', head = '', m;
+      if (!isHead(s) && (m = s.match(ROLE)) && LET.test(s.replace(ROLE, ' '))) { note = m[2]; s = s.replace(ROLE, ' ').replace(/^[\s:()–-]+|[\s:()–-]+$/g, ''); }
+      if (!note && (m = s.match(/^(.*?):(?!\d)\s*(.*)$/)) && m[1].trim()) [, head, s] = m;
+      else if (isHead(s)) {
+        m = s.match(/^(.*?)\s*(?:[–—(]|-(?!\d)|\s-\s)\s*(.*)$/);
+        if (m && LET.test(m[2])) [, head, s] = m;
+        else if ((m = s.match(/^(\D*\d[\d\/:-]*)\s+(.*)$/)) && m[2].split(' ').every(known)) [, head, s] = m;
+        else { head = s; s = ''; }
+      } else if (/^\d{1,4}$/.test(s)) { head = s; s = ''; }
+      else if ((m = s.match(/^(.*?)\s[-–—]\s*(.*)$/)) && m[1] && !known(m[1]) && (known(m[2]) || parts.length > 1)) [, head, s] = m;
+      if (head) out.push({h: head.replace(/[\s:(–-]+$/, '')});
+      const q = clean(s.replace(/[()]/g, ' ').replace(/\+?\d[\d\/-]*/g, ' ').replace(/\s[-–—]+(?=\s|$)/g, ' ')) || clean(s);
+      if (q && norm(q)) out.push(person(q, note));
+    }
+  }
+  return out;
+}
+// "יוסי חמי" may be one person or two: never split silently, only offer it
+function splitNames(q) {
+  const w = q.split(' '), out = []; if (w.length < 2 || known(q)) return null;
+  for (let i = 0; i < w.length;) {
+    let n = Math.min(3, w.length - i), t = '';
+    for (; n; n--) { t = w.slice(i, i + n).join(' '); if (known(t)) break; if (t[0] === 'ו' && t.length > 3 && known(t.slice(1))) { t = t.slice(1); break; } }
+    if (!n) return null;
+    out.push(t); i += n;
+  }
+  return out.length > 1 ? out : null;
+}
+const openRows = () => S.items.filter(x => x.q && x.id === null).length;
+function listText() {
+  let n = 0; const out = [];
+  for (const x of S.items) {
+    if (x.h) { n = 0; out.push((out.length ? '\n' : '') + `*${x.h}*`); continue; }
+    const note = x.note ? ` (${x.note})` : ''; n++;
+    out.push(x.id === null ? `${n}. ${x.q}${note} - לא זוהה באלפון` : `${n}. ${B.people[x.id].name}${note} ${chosen().map(c => B.people[x.id].v[c.i] || MISSING).join(', ')}`);
+  }
+  return out.join('\n');
+}
+function listView() {
+  const many = {}; for (const x of S.items) if (x.q && x.id !== null) many[x.id] = (many[x.id] || 0) + 1;
+  const all = S.items.filter(x => x.q).length, left = openRows(); let n = 0;
+  return `<div class="panel"><h2>${all === 1 ? 'שם אחד' : all + ' שמות'}${left ? `, <span class="red">${left === 1 ? 'אחד מחכה לבחירה' : left + ' מחכים לבחירה'}</span>` : ''}</h2>${S.items.map((x, k) => {
+    if (x.h) { n = 0; return `<button class="row gh" data-a="li" data-k="${k}"><span><b>${esc(x.h)}</b></span>${ic('left')}</button>`; }
+    const p = x.id === null ? null : B.people[x.id], note = x.note ? ` (${x.note})` : ''; n++;
+    if (!p) return `<button class="row" data-a="li" data-k="${k}"><span><b>${n}. ${esc(x.q + note)}</b><small class="red">${look(x.q).length ? 'לא ברור מי זה. לחיצה לבחירה' : 'לא נמצא באלפון. לחיצה לבדיקה'}</small></span>${ic('left')}</button>`;
+    const info = [p.sub, norm(x.q) !== norm(p.name) ? `מתוך "${x.q}"` : ''].filter(Boolean).join(', ');
+    return `<button class="row" data-a="li" data-k="${k}"><span><b>${n}. ${esc(p.name + note)} ${chosen().map(c => p.v[c.i] ? `<bdi class="lv">${esc(p.v[c.i])}</bdi>` : `<span class="red">${MISSING}</span>`).join(', ')}</b>${info ? `<small>${esc(info)}</small>` : ''}${many[x.id] > 1 ? '<small class="red">מופיע ברשימה יותר מפעם אחת</small>' : ''}</span>${ic('left')}</button>`;
+  }).join('')}</div>`;
+}
+function pasteSheet() {
+  openSheet('הדבקת רשימה', `<p style="margin:0 0 8px;color:var(--soft)">שם בכל שורה, או עם פסיקים. אפשר גם כותרות, למשל: רכב 66 - רוני, משה</p>
+    <textarea id="lt" aria-label="רשימת שמות" placeholder="מדביקים כאן">${esc(S.draft || '')}</textarea>
+    <div class="two"><button class="main" data-a="make">הכנת הרשימה</button><button class="tb" data-a="lclear">ניקוי</button></div>`);
+  $('.ov').classList.add('up'); $('#lt').oninput = e => { S.draft = e.target.value; };
+}
+function rowSheet(k) {
+  const x = S.items[k], alt = (a, t) => `<button class="row alt" data-a="${a}" data-k="${k}"><span>${t}</span></button>`;
+  if (x.h) { openSheet(x.h, `<p>זו כותרת. המספור מתחיל מחדש מתחתיה.</p>${alt('lname', 'זה שם של אדם, לא כותרת')}${alt('ldel', 'הסרת הכותרת')}`); return; }
+  const parts = splitNames(x.q);
+  openSheet(`מי זה "${x.q}"?`, `<div class="search in">${ic('search')}<input id="lq" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="חיפוש שם אחר" aria-label="חיפוש שם אחר"></div><div id="lr"></div>
+    ${parts ? alt('lsplit', `אלה ${parts.length} אנשים: ${esc(parts.join(' | '))}`) : ''}${x.id === null ? alt('lhead', 'זו כותרת, לא שם') : ''}${alt('ldel', 'הסרה מהרשימה')}`);
+  const show = q => {
+    const r = search(q, B.people).slice(0, 12);
+    $('#lr').innerHTML = r.length ? r.map(({p}) => { const used = S.items.some((y, i) => i !== k && y.q && y.id === p.id); return personRow(p).replace('data-a="pick"', `data-a="lpick" data-k="${k}"`).replace('</b>', `</b>${p.id === x.id ? '<small class="teal">נבחר עכשיו</small>' : used ? '<small class="red">כבר ברשימה</small>' : ''}`); }).join('') : '<p class="red">לא נמצא שם דומה באלפון.</p>';
+  };
+  show(x.q); $('#lq').oninput = e => show(norm(e.target.value) ? e.target.value : x.q);
+}
+function guarded(act) {                    // unclear names are never sent without saying so
+  if (!ready()) return;
+  const n = S.view === 'list' ? openRows() : 0;
+  if (!n) { DO[act](); return; }
+  openSheet(n === 1 ? 'שם אחד לא ברור' : `${n} שמות לא ברורים`, `<p>${n === 1 ? 'לידו' : 'לידם'} ייכתב "לא זוהה באלפון", בלי נתון.</p><div class="two"><button class="main" data-a="shut">חזרה לרשימה</button><button class="tb" data-a="force" data-act="${act}">להמשיך בכל זאת</button></div>`);
+}
+const DO = {send: () => send(), copy: () => copy(message(), 'הועתק. עכשיו אפשר להדביק בוואטסאפ.')};
 
 function setQ(v) { S.q = v; $('#q').value = v; }
 function add(id, from) {
@@ -581,7 +689,25 @@ function infoSheet() {
 }
 
 const A = {
-  reload: () => location.reload(), check: () => checkUpdate(), info: infoSheet, fields: fieldsSheet, close: () => loadScreen(), go, send: () => ready() && send(),
+  reload: () => location.reload(), check: () => checkUpdate(), info: infoSheet, fields: fieldsSheet, close: () => loadScreen(), go, send: () => guarded('send'), copy: () => guarded('copy'),
+  force(b) { closeAll(); DO[b.dataset.act](); },
+  paste: pasteSheet, home() { S.view = ''; paint(); scrollTo(0, 0); }, tolist() { S.view = 'list'; paint(); scrollTo(0, 0); },
+  lclear() { S.draft = ''; S.items = null; S.view = ''; paint(); $('#lt').value = ''; $('#lt').focus(); },
+  make() {
+    if (!norm(S.draft || '')) { toast('קודם מדביקים שמות'); return; }
+    $('.main').textContent = 'מכין…';
+    setTimeout(() => {
+      found = new Map(); const old = (S.items || []).filter(x => x.mine), items = parseList(S.draft);
+      for (const x of items) { const i = old.findIndex(o => o.q === x.q); if (x.q && i >= 0) Object.assign(x, {id: old[i].id, mine: true}), old.splice(i, 1); }
+      closeAll(); S.items = items.length ? items : null; S.view = items.length ? 'list' : ''; paint(); scrollTo(0, 0);
+    }, 30);
+  },
+  li(b) { rowSheet(+b.dataset.k); },
+  lpick(b) { Object.assign(S.items[+b.dataset.k], {id: +b.dataset.id, mine: true}); A.shut(); },
+  lsplit(b) { const k = +b.dataset.k, x = S.items[k]; S.items.splice(k, 1, ...splitNames(x.q).map((q, i) => person(q, i ? '' : x.note))); A.shut(); },
+  lhead(b) { const k = +b.dataset.k; S.items[k] = {h: S.items[k].q}; A.shut(); },
+  lname(b) { const k = +b.dataset.k; S.items[k] = person(S.items[k].h); A.shut(); },
+  ldel(b) { const was = [...S.items]; S.items.splice(+b.dataset.k, 1); if (!S.items.length) { S.items = null; S.view = ''; } A.shut(); toast('הוסר מהרשימה', 0, () => { S.items = was; S.view = 'list'; paint(); }); },
   shut() { closeAll(); if (B) paint(); },
   ov(b, e) { if (e.target === b) A.shut(); },
   clear() { setQ(''); S.queue = []; S.asking = S.all = false; paint(); $('#q').focus(); },
@@ -593,8 +719,7 @@ const A = {
   del(b) { const was = [...S.sel], p = B.people[+b.dataset.id]; S.sel = S.sel.filter(s => s.id !== p.id); paint(); toast(`${p.name} הוסר`, 0, () => { S.sel = was; paint(); }); },
   wipe() { const was = S.sel; S.sel = []; paint(); scrollTo(0, 0); toast('השמות נוקו', 0, () => { S.sel = was; paint(); }); },
   wrong(b) { const s = S.sel.find(s => s.id === +b.dataset.id); S.sel = S.sel.filter(x => x !== s); setQ(s.from); S.all = false; paint(); scrollTo(0, 0); },
-  one(b) { const c = B.cols.find(c => c.i === +b.dataset.i); copy(B.people[+b.dataset.id].v[c.i], `הועתק: ${c.s}`); },
-  copy() { if (ready()) copy(message(), 'הועתק. עכשיו אפשר להדביק בוואטסאפ.'); }
+  one(b) { const c = B.cols.find(c => c.i === +b.dataset.i); copy(B.people[+b.dataset.id].v[c.i], `הועתק: ${c.s}`); }
 };
 const tog = i => { const on = !S.fields.has(i); on ? S.fields.add(i) : S.fields.delete(i); return on; };
 const ready = () => S.fields.size > 0 || (toast('קודם בוחרים איזה נתון לשלוף'), false);
@@ -609,6 +734,7 @@ document.addEventListener('keydown', onUser, true);
 addEventListener('popstate', () => {
   guardActive = false;
   if (sheets.length) { A.shut(); pushGuard(); return; }
+  if (B && S.view === 'list') { A.home(); pushGuard(); return; }
   if (B && (S.all || S.q)) { setQ(''); S.queue = []; S.asking = S.all = false; paint(); pushGuard(); return; }
   toast(B ? 'כדי לצאת יש ללחוץ שוב "הקודם". הנתונים לא יישמרו.' : 'כדי לצאת יש ללחוץ שוב "הקודם"', 2000);
   setTimeout(() => { if (!guardActive) pushGuard(); }, 2200);
