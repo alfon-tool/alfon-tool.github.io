@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#EDF5F6">
+<meta name="format-detection" content="telephone=no">
+<title>שליפה מהאלפון</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="אלפון">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230B7285'/%3E%3Ccircle cx='32' cy='25' r='9' fill='%23fff'/%3E%3Cpath d='M14 50c2-10 9-14 18-14s16 4 18 14z' fill='%23F2B441'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#EDF5F6;--card:#fff;--ink:#12353B;--soft:#4B6B70;--teal:#0B7285;--teal-soft:#D9ECEF;--line:#D5E4E6;--sun:#F2B441;--sun-ink:#3A2A05;--bad:#A33A2C;
+ --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{overscroll-behavior:none;overflow-x:hidden}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 "Heebo","Noto Sans Hebrew","Segoe UI",Roboto,Arial,sans-serif;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+html:has(body.lock),body.lock{overflow:hidden}
+input,textarea{-webkit-user-select:text;user-select:text;font:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible+span,.pick:focus-within{outline:3px solid var(--teal);outline-offset:2px}
+svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:540px;margin:0 auto;padding:calc(var(--top) + 8px) 14px calc(var(--bot) + 24px)}
+.wrap.bar{padding-bottom:calc(var(--bot) + 104px)}
+[hidden]{display:none!important}
+
+/* load screen */
+#load{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:16px}
+#load h1{font-size:34px;line-height:1.15;margin:0;font-weight:700}
+#load h1 b{color:var(--teal);font-weight:700}
+#load p{margin:0;color:var(--soft)}
+.pick{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;border-radius:16px;background:var(--sun);color:var(--sun-ink);font-size:19px;font-weight:700;overflow:hidden;margin-top:8px}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:60px;cursor:pointer}
+.priv{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:16px;padding:14px}
+.priv svg{color:var(--teal);margin-top:1px}
+#err{background:#FBEAE6;color:var(--bad);border-radius:14px;padding:14px;font-weight:600}
+.upd{display:flex;align-items:center;justify-content:center;gap:4px;min-height:48px;font-size:14px;color:var(--soft)}
+.ver{display:block;min-height:48px;width:100%;font-size:14px;color:var(--soft)}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:4px;min-height:48px}
+.top .f{flex:1;min-width:0;font-size:14px;color:var(--soft);line-height:1.3}
+.top .f strong{display:block;color:var(--ink);font-size:16px;overflow-wrap:anywhere}
+.ib{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;flex:none;color:var(--soft)}
+.tb{min-height:48px;padding:0 12px;border-radius:14px;color:var(--teal);font-weight:600;flex:none}
+
+.search{display:flex;align-items:center;background:var(--card);border-radius:16px;margin:8px 0 12px;border:2px solid transparent}
+.search:focus-within{border-color:var(--teal)}
+.search>svg{margin:0 14px 0 4px;color:var(--soft)}
+.search input{flex:1;min-width:0;height:54px;border:0;outline:0;background:none;color:var(--ink);font-size:18px;padding:0 6px}
+.search input::placeholder{color:#5F7B80;opacity:1}
+#arrow svg{transition:transform .15s}
+#arrow[aria-expanded=true] svg{transform:rotate(180deg)}
+
+.panel{background:var(--card);border-radius:18px;overflow:hidden}
+.panel h2{font-size:16px;margin:0;padding:14px 16px 10px;color:var(--soft);font-weight:600;overflow-wrap:anywhere}
+.row{display:flex;align-items:center;width:100%;min-height:58px;padding:8px 16px;text-align:right;border-top:1px solid var(--line);gap:10px}
+.row:active{background:var(--teal-soft)}
+.row span{flex:1;min-width:0;overflow-wrap:anywhere}
+.row b{display:block;font-size:18px;font-weight:600}
+.row small{display:block;font-size:14px;color:var(--soft)}
+.row svg{color:var(--teal);width:20px;height:20px}
+.row.alt{color:var(--teal);font-weight:600}
+
+.chips{display:flex;flex-wrap:wrap;gap:0 8px;margin-bottom:8px}
+.chip{min-height:48px;display:inline-flex;align-items:center}
+.chip span{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:4px 14px;border-radius:99px;background:var(--card);font-size:15px}
+.chip[aria-pressed=true] span{background:var(--teal);color:#fff;font-weight:600}
+.chip svg{width:17px;height:17px}
+.chip.more span{background:none;border:1.5px solid var(--teal);color:var(--teal);font-weight:600}
+
+.card{background:var(--card);border-radius:20px;padding:8px 18px 10px;margin-bottom:12px}
+.hd{display:flex;align-items:flex-start;margin-left:-12px}
+.hd div{flex:1;min-width:0;padding-top:8px}
+.nm{font-size:27px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
+.nm i{font-style:normal;color:var(--teal)}
+.sub{color:var(--soft);font-size:15px;overflow-wrap:anywhere}
+.auto{display:flex;align-items:center;gap:8px;background:var(--teal-soft);border-radius:12px;padding:0 12px;margin:8px 0 2px;font-size:14px}
+.auto span{flex:1;min-width:0;overflow-wrap:anywhere}
+.auto button{min-height:48px;padding:0 6px;font-weight:700;color:var(--teal)}
+.val{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:7px 0;text-align:right}
+.val+.val{border-top:1px solid var(--line)}
+.val span{flex:1;min-width:0}
+.val small{display:block;font-size:14px;color:var(--soft)}
+.val b{display:block;font-size:20px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.val b.no{font-size:16px;color:var(--bad);font-weight:500}
+.val svg{width:18px;height:18px;color:var(--soft)}
+.empty{text-align:center;color:var(--soft);padding:34px 12px}
+.empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.warn{font-size:14px;color:var(--bad);margin:0 4px 12px}
+
+.act{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(var(--bot) + 12px);z-index:5}
+.act div{max-width:512px;margin:0 auto;display:flex;gap:10px}
+.act button{min-height:56px;border-radius:16px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
+#send{flex:1.7;background:var(--sun);color:var(--sun-ink)}
+#copy{flex:1;background:var(--card);color:var(--teal)}
+
+.ov{position:fixed;inset:0;background:#0c2a2f80;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--card);width:100%;max-width:540px;max-height:88vh;max-height:88dvh;border-radius:22px 22px 0 0;display:flex;flex-direction:column}
+.sh header{display:flex;align-items:center;padding:8px 18px 4px}
+.sh header h2{flex:1;font-size:20px;margin:0}
+.sh .bd{overflow-y:auto;overscroll-behavior:contain;padding:0 18px calc(var(--bot) + 20px)}
+.sh h3{font-size:15px;color:var(--teal);margin:16px 0 2px}
+.ck{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;text-align:right;border-bottom:1px solid var(--line);font-size:17px}
+.ck i{width:26px;height:26px;border-radius:8px;border:2px solid #7F9CA1;display:grid;place-items:center;flex:none;color:#fff}
+.ck i svg{width:18px;height:18px;visibility:hidden;stroke-width:3}
+.ck[aria-checked=true] i{background:var(--teal);border-color:var(--teal)}
+.ck[aria-checked=true] i svg{visibility:visible}
+.ck span{overflow-wrap:anywhere;min-width:0}
+
+#toast{position:fixed;left:14px;right:14px;bottom:calc(var(--bot) + 92px);z-index:40;display:flex;justify-content:center;pointer-events:none}
+#toast div{background:var(--ink);color:#fff;border-radius:14px;padding:4px 16px;min-height:48px;display:flex;align-items:center;gap:12px;max-width:500px;pointer-events:auto}
+#toast button{min-height:48px;padding:0 6px;color:#FFD688;font-weight:700}
+#shield{position:fixed;inset:0;background:var(--bg);z-index:99;display:none}
+body.shield #shield{display:block}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="shield" aria-hidden="true"></div>
+<script>
+'use strict';
+const VERSION = '1.1', VDATE = '29.12.2026';
+const HISTORY = [['1.1', '29.12.2026', 'כתובת קבועה: אפשר להתקין במסך הבית, לעבוד בלי אינטרנט, ולקבל עדכונים בלי קובץ חדש.'], ['1.0', '27.12.2026', 'הגרסה הראשונה: קריאת הגיליון "אלפון", חיפוש שם חכם, בחירת נתונים, העתקה ושליחה בוואטסאפ.']];
+const SHEET = 'אלפון', KEYCOL = 'שם בדיווחים';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const I = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  down: '<path d="m6 9 6 6 6-6"/>', left: '<path d="m15 18-6-6 6-6"/>', check: '<path d="M20 6 9 17l-5-5"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>', info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h6M8 13h2M14 13h2M8 17h2M14 17h2"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>', list: '<path d="M3 6h.01M8 6h13M3 12h.01M8 12h13M3 18h.01M8 18h13"/>'
+};
+const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+/* ================= reading the xlsx, in memory only ================= */
+class FileError extends Error {}
+
+function huff(lens) {                      // canonical Huffman -> direct lookup table (sym<<4 | len)
+  let max = 0; for (const l of lens) if (l > max) max = l;
+  if (!max) return {t: new Uint16Array(1), m: 0, w: 0};
+  const cnt = new Uint16Array(16), next = new Uint16Array(16);
+  for (const l of lens) cnt[l]++;
+  cnt[0] = 0;
+  for (let c = 0, b = 1; b <= 15; b++) { c = (c + cnt[b - 1]) << 1; next[b] = c; }
+  const t = new Uint16Array(1 << max);
+  for (let s = 0; s < lens.length; s++) {
+    const l = lens[s]; if (!l) continue;
+    let c = next[l]++, r = 0;
+    for (let i = 0; i < l; i++) { r = (r << 1) | (c & 1); c >>= 1; }
+    for (let i = r; i < t.length; i += 1 << l) t[i] = (s << 4) | l;
+  }
+  return {t, m: t.length - 1};
+}
+const LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258], LX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+const DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577], DX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+const CO = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+let fixedT;
+function inflate(src, size) {
+  const out = new Uint8Array(size); let op = 0, ip = 0, hold = 0, n = 0;
+  const bad = () => { throw new FileError('הקובץ פגום או שלא ירד עד הסוף. כדאי להוריד אותו שוב ולנסות.'); };
+  const fill = () => { while (n <= 23) { hold |= (ip < src.length ? src[ip] : 0) << n; ip++; n += 8; } if (ip > src.length + 8) bad(); };
+  const bits = k => { if (!k) return 0; fill(); const v = hold & ((1 << k) - 1); hold >>>= k; n -= k; return v; };
+  const sym = h => { fill(); const e = h.t[hold & h.m], l = e & 15; if (!l) bad(); hold >>>= l; n -= l; return e >> 4; };
+  for (let last = 0; !last;) {
+    last = bits(1); const type = bits(2);
+    if (type === 0) {
+      const drop = n & 7; hold >>>= drop; n -= drop; ip -= n >> 3; hold = n = 0;
+      const len = src[ip] | src[ip + 1] << 8; ip += 4;
+      if (op + len > size || ip + len > src.length) bad();
+      out.set(src.subarray(ip, ip + len), op); op += len; ip += len; continue;
+    }
+    let L, D;
+    if (type === 1) {
+      if (!fixedT) { const l = new Uint8Array(288).fill(8, 0, 144).fill(9, 144, 256).fill(7, 256, 280).fill(8, 280); fixedT = [huff(l), huff(new Uint8Array(30).fill(5))]; }
+      [L, D] = fixedT;
+    } else if (type === 2) {
+      const nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, cl = new Uint8Array(19);
+      for (let i = 0; i < nc; i++) cl[CO[i]] = bits(3);
+      const ch = huff(cl), all = new Uint8Array(nl + nd);
+      for (let i = 0; i < nl + nd;) {
+        const s = sym(ch); if (s < 16) { all[i++] = s; continue; }
+        const v = s === 16 ? all[i - 1] : 0; let r = s === 16 ? 3 + bits(2) : s === 17 ? 3 + bits(3) : 11 + bits(7);
+        while (r-- && i < nl + nd) all[i++] = v;
+      }
+      L = huff(all.subarray(0, nl)); D = huff(all.subarray(nl));
+    } else bad();
+    for (;;) {
+      const s = sym(L);
+      if (s < 256) { if (op >= size) bad(); out[op++] = s; continue; }
+      if (s === 256) break;
+      if (s > 285) bad();
+      const len = LB[s - 257] + bits(LX[s - 257]), d = sym(D); if (d > 29) bad();
+      const dist = DB[d] + bits(DX[d]);
+      if (dist > op || op + len > size) bad();
+      for (let i = 0; i < len; i++, op++) out[op] = out[op - dist];
+    }
+  }
+  return out;
+}
+
+function openZip(buf) {
+  const u = new Uint8Array(buf), v = new DataView(buf);
+  if (u.length > 8 && v.getUint32(0) === 0xD0CF11E0) throw new FileError('הקובץ נעול בסיסמה, או שמור בתבנית ישנה (xls). יש לפתוח אותו באקסל, להסיר את הסיסמה ולשמור כקובץ xlsx.');
+  if (u.length < 30 || v.getUint16(0) !== 0x504B) throw new FileError('זה לא קובץ אקסל. יש לבחור קובץ עם סיומת xlsx או xlsm.');
+  let e = u.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new FileError('הקובץ פגום או שלא ירד עד הסוף. כדאי להוריד אותו שוב ולנסות.');
+  const dir = new Map(), td = new TextDecoder();
+  for (let i = 0, p = v.getUint32(e + 16, true), n = v.getUint16(e + 10, true); i < n && p + 46 <= u.length; i++) {
+    const nl = v.getUint16(p + 28, true);
+    dir.set(td.decode(u.subarray(p + 46, p + 46 + nl)).replace(/\\/g, '/').toLowerCase(), {m: v.getUint16(p + 10, true), c: v.getUint32(p + 20, true), s: v.getUint32(p + 24, true), o: v.getUint32(p + 42, true)});
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  const xml = name => {
+    const f = dir.get(name.toLowerCase()); if (!f) return null;
+    const a = f.o + 30 + v.getUint16(f.o + 26, true) + v.getUint16(f.o + 28, true), raw = u.subarray(a, a + f.c);
+    const d = new DOMParser().parseFromString(td.decode(f.m ? inflate(raw, f.s) : raw), 'application/xml');
+    if (d.getElementsByTagName('parsererror').length) throw new FileError('הקובץ פגום ואי אפשר לקרוא אותו. כדאי לשמור אותו מחדש באקסל.');
+    return d;
+  };
+  return {xml, has: n => dir.has(n.toLowerCase())};
+}
+
+const els = (n, t) => n.getElementsByTagNameNS('*', t);
+const kid = (n, t) => { for (let c = n.firstElementChild; c; c = c.nextElementSibling) if (c.localName === t) return c; return null; };
+const clean = s => String(s).replace(/_x000D_/g, ' ').replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+const colNo = r => { let n = 0; for (const c of r) { const k = c.charCodeAt(0); if (k < 65 || k > 90) break; n = n * 26 + k - 64; } return n - 1; };
+const richText = si => { let s = ''; for (const t of els(si, 't')) if (t.parentNode.localName !== 'rPh') s += t.textContent; return s; };
+
+function readBook(buf) {
+  const zip = openZip(buf), wb = zip.xml('xl/workbook.xml');
+  if (!wb) throw new FileError(zip.has('xl/workbook.bin') ? 'הקובץ שמור בתבנית xlsb. יש לפתוח אותו באקסל ולשמור כקובץ xlsx.' : 'זה לא קובץ אקסל. יש לבחור קובץ עם סיומת xlsx או xlsm.');
+  // only the sheet named "אלפון" is ever opened; no other sheet is read
+  const sh = [...els(wb, 'sheet')].find(s => clean(s.getAttribute('name')) === SHEET);
+  if (!sh) throw new FileError(`אין בקובץ גיליון בשם "${SHEET}". הכלי קורא רק את הגיליון הזה, ולכן צריך לבדוק את השם שלו באקסל.`);
+  const rid = [...sh.attributes].find(a => a.localName === 'id' && a.name !== 'sheetId').value;
+  const rel = [...els(zip.xml('xl/_rels/workbook.xml.rels'), 'Relationship')].find(r => r.getAttribute('Id') === rid);
+  const tg = rel.getAttribute('Target'), ws = zip.xml(tg[0] === '/' ? tg.slice(1) : 'xl/' + tg);
+  if (!ws) throw new FileError(`לא הצלחתי לקרוא את הגיליון "${SHEET}". כדאי לשמור את הקובץ מחדש באקסל.`);
+  const d1904 = /^(1|true)$/.test((els(wb, 'workbookPr')[0] || wb.documentElement).getAttribute('date1904') || '');
+
+  const kinds = [];                        // style index -> 'd' date, 'p' percent
+  const st = zip.xml('xl/styles.xml');
+  if (st) {
+    const custom = {}; for (const f of els(st, 'numFmt')) custom[f.getAttribute('numFmtId')] = f.getAttribute('formatCode') || '';
+    const xfs = els(st, 'cellXfs')[0];
+    if (xfs) for (const x of els(xfs, 'xf')) {
+      const id = +x.getAttribute('numFmtId'), c = (custom[id] || '').replace(/"[^"]*"|\\.|\[[^\]]*\]/g, '');
+      kinds.push((id >= 14 && id <= 17) || id === 22 || (id >= 27 && id <= 36) || (id >= 50 && id <= 58) || /[dy]/i.test(c) ? 'd' : id === 9 || id === 10 || c.includes('%') ? 'p' : '');
+    }
+  }
+  const rows = [], need = new Set(); let rn = 0;
+  for (const r of els(ws, 'row')) {
+    rn = +r.getAttribute('r') || rn + 1; const cells = []; let cn = -1, any = false;
+    for (let c = r.firstElementChild; c; c = c.nextElementSibling) {
+      if (c.localName !== 'c') continue;
+      cn = c.getAttribute('r') ? colNo(c.getAttribute('r')) : cn + 1;
+      const t = c.getAttribute('t') || 'n', v = kid(c, 'v'), is = kid(c, 'is');
+      if (is) cells[cn] = {t: 's', v: richText(is)};
+      else if (!v || v.textContent === '') continue;
+      else if (t === 's') { cells[cn] = {t: 'ref', v: +v.textContent}; need.add(+v.textContent); }
+      else cells[cn] = {t: t === 'str' || t === 'd' ? 's' : t, v: v.textContent, k: kinds[+c.getAttribute('s') || 0] || ''};
+      any = true;
+    }
+    if (any) rows.push({n: rn, cells});
+  }
+  if (need.size) {                         // Excel keeps all texts in one shared list: keep only those the sheet uses
+    const sst = zip.xml('xl/sharedStrings.xml'), got = new Map(); let i = 0;
+    if (sst) for (let s = sst.documentElement.firstElementChild; s; s = s.nextElementSibling) if (s.localName === 'si') { if (need.has(i)) got.set(i, richText(s)); i++; }
+    for (const r of rows) for (const k in r.cells) { const c = r.cells[k]; if (c.t === 'ref') r.cells[k] = {t: 's', v: got.get(c.v) || ''}; }
+  }
+  const merges = [...els(ws, 'mergeCell')].map(m => { const [a, b] = m.getAttribute('ref').split(':'); return {r: +a.replace(/\D/g, ''), a: colNo(a), b: colNo(b || a)}; });
+  return buildPeople(rows, merges, d1904);
+}
+
+const p2 = n => String(n).padStart(2, '0');
+function dateText(x, d1904) {
+  const ms = Math.round((x + (d1904 ? 1462 : 0) - 25569) * 86400) * 1000, d = new Date(ms);
+  const t = d.getUTCHours() || d.getUTCMinutes() ? ` ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}` : '';
+  return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}${t}`;
+}
+function cellText(c, head, d1904) {
+  if (!c) return '';
+  if (c.t === 'e') return `שגיאה בקובץ (${c.v})`;
+  if (c.t === 'b') return c.v === '1' ? 'כן' : 'לא';
+  const raw = clean(c.v), num = c.t === 'n' && raw !== '' && isFinite(raw);
+  if (/טלפון|נייד/.test(head)) {           // Excel drops the leading zero of a phone stored as a number
+    let d = raw.replace(/\D/g, ''); if (/^9725\d{8}$/.test(d)) d = d.slice(3);
+    if (/^5\d{8}$/.test(d) || (num && /^[23489]\d{7}$/.test(d))) d = '0' + d;
+    return /^05\d{8}$/.test(d) ? d.slice(0, 3) + '-' + d.slice(3) : /^0[23489]\d{7}$/.test(d) ? d.slice(0, 2) + '-' + d.slice(2) : raw;
+  }
+  if (!num) return raw;
+  const x = +raw;
+  if ((c.k === 'd' || /תאריך/.test(head)) && x >= 1 && x < 200000) return dateText(x, d1904);
+  if (/תעודת זהות|ת"ז|ת״ז/.test(head) && /^\d{5,8}$/.test(raw)) return raw.padStart(9, '0');
+  if (c.k === 'p') return +(x * 100).toPrecision(12) + '%';
+  return String(+x.toPrecision(15));
+}
+
+function buildPeople(rows, merges, d1904) {
+  const t = c => c ? clean(c.v) : '', same = (a, b) => norm(a) === norm(b);
+  const hr = rows.slice(0, 20).find(r => { const h = r.cells.map(t); return h.some(x => same(x, KEYCOL)) || (h.some(x => same(x, 'שם משפחה')) && h.some(x => same(x, 'שם פרטי'))); });
+  if (!hr) throw new FileError(`בגיליון "${SHEET}" לא נמצאה שורת כותרות עם העמודה "${KEYCOL}". צריך לבדוק שהכותרת כתובה כמו בתבנית.`);
+  const gr = rows.find(r => r.n === hr.n - 1), cols = [];
+  for (let i = 0; i < hr.cells.length; i++) {
+    const h = t(hr.cells[i]); if (!h) continue;
+    const m = merges.find(m => m.r === hr.n - 1 && i >= m.a && i <= m.b);
+    cols.push({i, h, g: (gr && t(gr.cells[m ? m.a : i])) || 'כללי'});
+  }
+  const at = n => { const c = cols.find(c => same(c.h, n)); return c ? c.i : -1; };
+  const K = at(KEYCOL), L = at('שם משפחה'), F = at('שם פרטי'), T = cols.find(c => /^צוות/.test(c.h)), M = at('מסגרת'), nick = cols.filter(c => /כינוי/.test(c.h));
+  const people = []; let noKey = 0;
+  for (const r of rows) {
+    if (r.n <= hr.n) continue;
+    const g = i => i < 0 ? '' : t(r.cells[i]);
+    const key = g(K), full = [g(L), g(F)].filter(Boolean).join(' '), name = key || full;
+    if (!name) continue;
+    if (!key) noKey++;
+    const p = {id: people.length, name, full, v: {}, sub: [...new Set([M < 0 ? '' : g(M), T ? g(T.i) && 'צוות ' + g(T.i).replace(/^צוות\s*/, '') : ''].filter(Boolean))].join(', ')};
+    for (const c of cols) p.v[c.i] = cellText(r.cells[c.i], c.h, d1904);
+    const kt = toks(name), ft = toks(full), nt = nick.flatMap(c => toks(g(c.i)));
+    const pair = a => a.slice(1).map((x, i) => a[i] + x);
+    p.sets = [kt, ft].filter(a => a.length).map(a => [...a].sort().join(' '));
+    p.toks = [...new Set([...kt, ...ft, ...nt, ...pair(kt), ...pair(toks(g(L)))])];
+    p.join = [...new Set([kt.join(''), ft.join(''), toks(g(F) + ' ' + g(L)).join('')])].filter(Boolean);
+    people.push(p);
+  }
+  if (!people.length) throw new FileError(`הגיליון "${SHEET}" ריק: יש בו כותרות, אבל אין אף שם מתחתיהן.`);
+  return {people, noKey: K < 0 ? 0 : noKey, noKeyCol: K < 0, cols: cols.filter(c => c.i !== K).map(c => ({...c, s: shortName(c.h)}))};
+}
+const shortName = h => ({'מספר טלפון נייד': 'טלפון', 'כתובת עיקרית - כתובת מלאה': 'כתובת'}[h] || h);
+
+/* ================= name search ================= */
+const FIN = {'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ'};
+function norm(s) {
+  return clean(s).toLowerCase().replace(/[\u0591-\u05BD\u05BF-\u05C7]/g, '').replace(/['"`׳״’‘”“]/g, '').replace(/[^0-9a-z\u05D0-\u05EA]+/g, ' ').replace(/[ךםןףץ]/g, c => FIN[c]).trim();
+}
+const toks = s => norm(s).split(' ').filter(Boolean);
+
+// formal name: usual nicknames
+const NICK = `אברהם:אבי,אברמי,אברום,אברמלה,רמי,בומי|אבישי:אבי,שישי|אביגדור:אבי,ויקטור|אביעד:אבי|אבינועם:אבי,נועם|אבנר:אבי|אביתר:אבי|אדוארד:אדי,אדיק|אהרון:אהרן,רוני,ארון,ארי,אהרל'ה|אורי:אורצ'וק,אוריקו|אוריאל:אורי|אורן:אורני|איתמר:איתי,תמר|איתן:איתנוש|אלון:אלוני,לוני|אלי:אליהו,אליק,אלצ'וק|אליהו:אלי,אליק,לולי,אליאור|אליעזר:אלי,לייזר,אלעזר|אלעזר:אלי,לזר,אליעזר|אלעד:אלי|אלכסנדר:אלכס,סשה,סנדר,אלכסיי|אמנון:נוני,אמנוני|אמיר:אמירי|אפרים:אפי,פרויקה,אפריים|אריאל:אריק,ארי|אריה:אריק,ארי,לייב,אריקו|אשר:אשרי|בועז:בועזי|בנימין:בני,בנצי,בנג'י,בינו,ניצן|בן:בני|בנצי:בנציון|ברוך:בוקי,ברוכי|בצלאל:צלי|גבריאל:גבי,גברי|גדעון:גידי,גדי|גדליה:גדי|גיא:גאי|גיורא:גיורי|גל:גלי|גרשון:גרשי|דב:דובי,ברלה,דובלה|דביר:דביקו|דוד:דודי,דודו,דויד,דידי,דדי,דודוש|דורון:דורי,דודו|דור:דורי|דן:דני,דנדן|דניאל:דני,דניאלי,דנדן,דן|דרור:דרורי|הלל:הילי|הרצל:הרצי|זאב:זאבי,זאביק,וולף|זכריה:זכי,זקי|חיים:חיימי,חיימון,ויטלי,חיימקה|חנן:חנני|חנוך:חני|חזקיהו:חזי,חיזקי|טוביה:טובי|יאיר:יאירי|יהודה:יודה,יודי,ג'ודי,אודי,יהודלה|אהוד:אודי,אהודי|אודי:אהוד,יהודה|יהונתן:יוני,יונתן,ג'וני,נתן,ג'ונתן|יונתן:יוני,יהונתן,ג'וני,נתי|יהושע:שוקי,יושי,שועי,ג'ושי,שייקה,יהושוע|יואב:יואבי|יובל:יובלי|יוחאי:יוחי|יוחנן:חנן,יוחי|יוסף:יוסי,ג'ו,ספי,יוסקה,יוס,יוספי,ג'וזף,סופי|יחזקאל:חזי,חזקי,יחזקי,חזקל|יחיאל:חיליק,יחי,חילי|יעקב:יענקלה,קובי,יקי,יענקי,ג'קי,קוקי,יעקובי,ינקי,ג'ק|יצחק:איציק,צחי,איצ'ה,יצחקי,איקה,צחיק,ז'קי,איזק|ירון:ירוני,רוני|ירחמיאל:ירח,רחמי|ישעיהו:שייקה,ישעיה,שעיה|ישראל:שרוליק,איזי,ישראלי,שרול|כפיר:כפירי|ליאור:ליאורי,ליאורצ'וק|לירון:לירי|מאיר:מאירי,מאירקה|מיכאל:מיקי,מייקל,מישה,מיכה,מיקו|מנחם:מני,מנחי,מוני,חמי,מנדי|מנשה:מני|מרדכי:מוטי,מורדי,מוטק'ה,מוטקה,מרדו,מוטלה|משה:מושיקו,מושיק,מוישה,מויש,משיקו,מושון,מוקי,מוש,מושקו,מוישל'ה|משולם:שולי|מתניה:מתן,מתי|מתן:מתי|מתתיהו:מתי,מתיתיהו|נדב:נדבי|נוה:נווה|נחום:נחומי,נחי|נחמן:נחי,נחמני|נחמיה:נחי,חמי|נמרוד:נימי,נמי|נתן:נתי,נתנאל,נוני|נתנאל:נתי,נתן,נאתי|סטניסלב:סטס,סלבה|סרגיי:סרגי,סריוז'ה|עדי:עדיאל|עובדיה:עובד,עובדי|עוזיאל:עוזי|עוזי:עוז|עופר:עופרי|עמוס:עמוסי|עמיחי:עמי|עמנואל:מנו,עמי,מנואל|עמית:עמיתי,עמי|עמרם:עמי,רמי|עקיבא:קיבי,עקי|פנחס:פיני,פינחס,פינקי|צבי:צביקה,צביקי,הירש,צביקא|ציון:ציוני|קלמן:קלמי|ראובן:רובי,ראובני,רובן,רוביק|רחמים:רמי,רחמי|רון:רוני,רונצ'וק|רונן:רוני,רונצ'וק|רועי:רוי,רואי|רפאל:רפי,רפול,רפא,רפיק|שגיא:שגי|שאול:שאולי|שי:שייקו,ישי,שיקו|שלום:שלומי|שלמה:שלומי,מומו,שלומקה,סלומון|שלומי:שלמה,שלום|שמואל:שמוליק,מוליק,שמיל,סמי,שמולי,סם|שמעון:שמעי,שימי,סימון,שמעוני,מוני|שמשון:שימשון,שימי|שניאור:שני|תומר:תומי|אביגיל:אבי,גילי,אביגייל|אילנה:אילני|אסתר:אסתי,אתי,אסי|אורנה:אורי|אפרת:אפי,אפרתי|ברכה:ברכי|דבורה:דבי,דבורי|דפנה:דפי,דפני|הדסה:הדס,הדסי|חיה:חייקה,חיהלה|חנה:חני,אנה,חנהלה,אנט|טליה:טלי|יהודית:יודית,דיתה,ג'ודי,יהודיתי|יעל:יעלי|יוליה:יולי|יקטרינה:קטיה,קטי|לאה:לאהלה|מיכל:מיכלי|מרים:מירי,מרי,מימי|נטליה:נטלי,נטשה|נעמי:נומי|נועה:נועי,נועוש|עדינה:עדי|פנינה:פני,נינה|רבקה:ריקי,ריבי,רבקי|רחל:רחלי,רוחלה,רחלה|רונית:רוני|רות:רותי,רותם|שושנה:שושי,שוש,שושן|שירה:שירי,שירוש|שלומית:שלומי|שרה:שרי,שרית,שרהלה|תמר:תמי,תמרי|תהילה:תהילי,הילה|אנסטסיה:נסטיה|אלכסנדרה:סשה,אלכס|יבגני:ז'ניה,ג'ניה,יוג'ין|דמיטרי:דימה,דימי|ולדימיר:ולאד,ולדי,וובה|ויקטור:ויטק,ויקי|מקסים:מקס|גריגורי:גרישה|אנטולי:טוליק,טולי|ארקדי:ארקשה|בוריס:בוריה|לאוניד:ליאוניד,ליוניה|מיכאיל:מישה,מיקי|ניקולאי:קוליה|פאבל:פשה,פבל|איגור:איגורי|מוחמד:חמודי,חמד,חמודה|עבדאללה:עבד,עבדול|איברהים:אברהם,אבו|מחמוד:חמודי|אחמד:חמודי|יוסוף:יוסף`;
+const NK = new Map();                      // word -> set of related words
+for (const g of NICK.split('|')) {
+  const [f, l] = g.split(':'), a = [f, ...l.split(',')].map(norm);
+  for (const x of a) { if (!NK.has(x)) NK.set(x, new Set()); for (const y of a) if (y !== x && (x === a[0] || y === a[0])) NK.get(x).add(y); }
+}
+
+// letters that sound or look alike cost less than a random mistake
+const SIM = {}; const pairCost = (l, c) => { for (const [a, b] of l.split(' ')) SIM[a + b] = SIM[b + a] = c; };
+pairCost('דר הח וז ונ צס זס גז בפ פו ךכ םס', .6);
+pairCost('טת קכ כח אע אה עה סש בו יא', .35);
+const gap = (c, prev) => c === prev ? .25 : 'אהוי'.includes(c) ? .4 : 1;
+function dist(q, t) {                      // returns [whole word distance, best distance to a beginning of t]
+  let a = [0], b, pp; for (let j = 1; j <= t.length; j++) a[j] = a[j - 1] + gap(t[j - 1], t[j - 2]);
+  for (let i = 1; i <= q.length; i++) {
+    b = [a[0] + gap(q[i - 1], q[i - 2])];
+    for (let j = 1; j <= t.length; j++) {
+      const x = q[i - 1], y = t[j - 1];
+      let m = Math.min(a[j - 1] + (x === y ? 0 : SIM[x + y] || 1), a[j] + gap(x, q[i - 2]), b[j - 1] + gap(y, t[j - 2]));
+      if (i > 1 && j > 1 && x === t[j - 2] && q[i - 2] === y) m = Math.min(m, pp[j - 2] + .6);
+      b[j] = m;
+    }
+    pp = a; a = b;
+  }
+  return [a[t.length], Math.min(...a)];
+}
+// score 0-1; sure = a completion or a known nickname, not a guess about a spelling mistake
+const memo = new Map();                    // names repeat a lot, so each pair of words is compared once per search
+function word(q, t) {
+  const k = q + ' ' + t; let r = memo.get(k);
+  if (r === undefined) memo.set(k, r = compare(q, t));
+  return r;
+}
+function compare(q, t) {
+  if (q === t) return {s: 1, sure: true};
+  if (/\d/.test(q) || /\d/.test(t)) return t.startsWith(q) ? {s: .9, sure: true} : null;
+  const n = NK.get(t);
+  if (n && n.has(q)) return {s: .94, sure: true};
+  if (t.startsWith(q)) return q.length > 1 ? {s: .88 + .09 * q.length / t.length, sure: true} : {s: .7, sure: true};
+  if (t.length === 1 && q[0] === t) return {s: .72, sure: false};
+  let best = 0;
+  if (n && q.length > 2) for (const x of n) if (x.startsWith(q)) best = .84;
+  if (q.length > 2 && t.includes(q)) best = Math.max(best, .75);
+  const [d, dp] = dist(q, t), L = Math.max(q.length, t.length), s = 1 - d / L;
+  if (s >= (L <= 3 ? .8 : L <= 5 ? .7 : .66)) best = Math.max(best, s * .92);
+  if (q.length > 3 && t.length > q.length && 1 - dp / q.length >= .75) best = Math.max(best, (1 - dp / q.length) * .82);
+  if (n && q.length > 3) for (const x of n) { const e = 1 - dist(q, x)[0] / Math.max(q.length, x.length); if (e >= .75) best = Math.max(best, e * .85); }
+  return best ? {s: best, sure: false} : null;
+}
+function match(q, p) {                     // q: list of words
+  const pairs = [];
+  q.forEach((a, i) => p.toks.forEach((b, j) => { if (b.length === 1 && a !== b && q.length === 1) return; const w = word(a, b); if (w) pairs.push([w.s, i, j, w.sure]); }));
+  pairs.sort((a, b) => b[0] - a[0]);
+  const uq = new Set(), up = new Set(); let sum = 0, tot = 0, got = 0, sure = true;
+  for (const x of q) tot += x.length;
+  for (const [s, i, j, ok] of pairs) { if (uq.has(i) || up.has(j)) continue; uq.add(i); up.add(j); sum += s * q[i].length; got += q[i].length; sure = sure && ok; }
+  if (uq.size === q.length) return {s: sum / tot, sure};
+  return got / tot >= .4 ? {s: Math.min(.55, sum / tot * .7), sure: false} : null;
+}
+function search(text, people) {
+  const q = toks(text); if (!q.length) return [];
+  memo.clear();
+  const alts = [q]; for (let i = 1; i < q.length; i++) alts.push([...q.slice(0, i - 1), q[i - 1] + q[i], ...q.slice(i + 1)]);
+  const key = [...q].sort().join(' '), jn = q.join(''), out = [];
+  for (const p of people) {
+    if (p.sets.includes(key) || (q.length > 1 && p.join.includes(jn))) { out.push({p, s: 1, sure: true, full: true}); continue; }
+    let b = null;
+    for (const a of alts) { const m = match(a, p); if (m && (!b || m.s > b.s)) b = m; }
+    if (jn.length > 4) for (const j of p.join) { if (Math.abs(jn.length - j.length) > 4) continue; const s = 1 - dist(jn, j)[0] / Math.max(jn.length, j.length); if (s >= .75 && (!b || s * .92 > b.s)) b = {s: s * .92, sure: false}; }
+    if (b) out.push({p, ...b});
+  }
+  out.sort((a, b) => b.s - a.s || a.p.name.localeCompare(b.p.name, 'he'));
+  const top = out.length ? out[0].s : 0;
+  return out.filter(x => x.s >= (top > .6 ? Math.max(.6, top - .3) : .3));
+}
+// one clear answer -> that person; otherwise null and the user is asked
+function decide(r) {
+  const full = r.filter(x => x.full);
+  if (full.length) return full.length === 1 ? full[0] : null;
+  return r.length && r[0].sure && r[0].s >= .8 && (r.length === 1 || r[1].s < r[0].s - .12) ? r[0] : null;
+}
+
+/* ================= state and screens ================= */
+let B = null;                              // the open book – lives in memory only, never stored
+let S = {};
+const QUICK = ['מספר טלפון נייד', 'כתובת עיקרית - כתובת מלאה', 'מספר אישי', 'תעודת זהות', 'תאריך לידה', 'דרגה מחושבת'];
+const sheets = [];
+
+function loadScreen(msg) {
+  B = null; S = {}; closeAll(); $('#toast').innerHTML = '';
+  $('#app').innerHTML = `<main class="wrap" id="load">
+    <h1>שליפת נתונים <b>מהאלפון</b></h1>
+    <p>בוחרים קובץ אקסל, כותבים שם, ומעתיקים את הנתון לוואטסאפ.</p>
+    ${msg ? `<div id="err" role="alert">${esc(msg)}</div>` : ''}
+    <label class="pick">${ic('file')}<input type="file" id="file" aria-label="בחירת קובץ אקסל" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12"><span id="pt">בחירת קובץ אקסל</span></label>
+    <div class="priv">${ic('lock')}<span>הקובץ נקרא רק בתוך הטלפון הזה. הוא לא נשלח לשום מקום ולא נשמר: אחרי שסוגרים, בוחרים אותו שוב.</span></div>
+    <button class="ver" data-a="info">גרסה ${VERSION}, ${VDATE}. פרטיות ומידע</button><div class="upd" id="upd" role="status"></div></main>`;
+  updLine();
+  $('#file').onchange = e => openFile(e.target.files[0]);
+}
+function openFile(f) {
+  if (!f) return;
+  $('#pt').textContent = 'קורא את הגיליון…';
+  setTimeout(async () => {
+    try {
+      let buf; try { buf = await f.arrayBuffer(); } catch { throw new FileError('הטלפון לא איפשר לקרוא את הקובץ. כדאי לשמור אותו קודם בהורדות, ואז לבחור אותו משם.'); }
+      const b = readBook(buf); B = {...b, file: f.name, date: f.lastModified ? new Date(f.lastModified) : null};
+      const ph = B.cols.find(c => c.h === 'מספר טלפון נייד') || B.cols[0];
+      S = {q: '', all: false, queue: [], sel: [], fields: new Set(ph ? [ph.i] : [])};
+      mainScreen();
+    } catch (e) { loadScreen(e instanceof FileError ? e.message : 'לא הצלחתי לקרוא את הקובץ. כדאי לפתוח אותו באקסל, לשמור מחדש כ-xlsx ולנסות שוב.'); }
+  }, 30);
+}
+function mainScreen() {
+  const n = B.people.length;
+  $('#app').innerHTML = `<main class="wrap bar">
+    <div class="top"><div class="f"><strong>${n === 1 ? 'אדם אחד' : n + ' אנשים'} באלפון</strong>${B.date ? `הקובץ מתאריך ${p2(B.date.getDate())}/${p2(B.date.getMonth() + 1)}/${B.date.getFullYear()}` : ''}</div>
+      <button class="tb" data-a="close">קובץ אחר</button><button class="ib" data-a="info" aria-label="פרטיות ומידע">${ic('info')}</button></div>
+    <div class="search">${ic('search')}<input id="q" type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="שם, חלק משם או כינוי" aria-label="חיפוש שם">
+      <button class="ib" id="clr" data-a="clear" aria-label="ניקוי החיפוש" hidden>${ic('x')}</button><button class="ib" id="arrow" data-a="all" aria-label="כל הרשימה" aria-expanded="false">${ic('down')}</button></div>
+    <div id="body"></div></main>
+    <div class="act" id="act" hidden><div><button id="send" data-a="send">${ic('chat')}שליחה בוואטסאפ</button><button id="copy" data-a="copy">${ic('copy')}העתקה</button></div></div>`;
+  const q = $('#q');
+  q.oninput = () => { S.q = q.value; S.all = false; if (!S.q) { S.queue = []; S.asking = false; } paint(); };
+  q.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } };
+  q.onpaste = e => {                       // a pasted list keeps its line breaks as commas
+    const t = (e.clipboardData || {getData: () => ''}).getData('text'); if (!/[\r\n]/.test(t.trim())) return;
+    e.preventDefault(); q.setRangeText(t.trim().replace(/\s*[\r\n]+\s*/g, ', '), q.selectionStart, q.selectionEnd, 'end'); q.oninput();
+  };
+  paint();
+}
+const names = t => t.split(/[,،;\n]+/).map(x => x.trim()).filter(x => norm(x));
+const personRow = p => { const o = [norm(p.full) !== norm(p.name) ? p.full : '', p.sub].filter(Boolean).join(', '); return `<button class="row" data-a="pick" data-id="${p.id}"><span><b>${esc(p.name)}</b>${o ? `<small>${esc(o)}</small>` : ''}</span>${ic('left')}</button>`; };
+
+function paint() {
+  const open = S.all || !!norm(S.q), body = $('#body');
+  $('#arrow').setAttribute('aria-expanded', S.all); $('#clr').hidden = !S.q && !S.queue.length;
+  $('#act').hidden = open || !S.sel.length;
+  if (open) { body.innerHTML = panel(); return; }
+  const list = [...new Set([...QUICK.map(h => (B.cols.find(c => c.h === h) || {}).i), ...B.cols.filter(c => S.fields.has(c.i)).map(c => c.i)])].filter(i => i !== undefined);
+  const chips = list.map(i => { const c = B.cols.find(c => c.i === i), on = S.fields.has(i); return `<button class="chip" data-a="field" data-i="${i}" aria-pressed="${on}"><span>${on ? ic('check') : ''}${esc(c.s)}</span></button>`; }).join('');
+  body.innerHTML = `<div class="chips" role="group" aria-label="אילו נתונים לשלוף">${chips}<button class="chip more" data-a="fields"><span>${ic('list')}כל הנתונים</span></button></div>` +
+    (S.sel.length ? S.sel.map(card).join('') + (S.sel.length > 1 ? `<button class="ver" data-a="wipe">ניקוי כל ${S.sel.length} השמות</button>` : '')
+      : `${B.noKeyCol ? `<p class="warn">בגיליון אין עמודה "${KEYCOL}". השמות נלקחו משם המשפחה והשם הפרטי.</p>` : B.noKey ? `<p class="warn">${B.noKey === 1 ? 'בשורה אחת' : `ב-${B.noKey} שורות`} חסר "${KEYCOL}". שם מופיע שם המשפחה והשם הפרטי.</p>` : ''}
+        <div class="empty"><strong>את מי מחפשים?</strong>אפשר לכתוב חלק מהשם, כינוי או כתיב לא מדויק. לכמה אנשים יחד, מפרידים בפסיק.</div>`);
+}
+function panel() {
+  if (S.all && !norm(S.q)) {
+    const a = [...B.people].sort((x, y) => x.name.localeCompare(y.name, 'he')), cap = 400;
+    return `<div class="panel"><h2>כל הרשימה</h2>${a.slice(0, cap).map(personRow).join('')}${a.length > cap ? `<h2>מוצגים ${cap} הראשונים. כתיבת שם תצמצם את הרשימה.</h2>` : ''}</div>`;
+  }
+  const many = names(S.q);
+  if (many.length > 1) return `<div class="panel"><h2>${many.map(esc).join(', ')}</h2><button class="row alt" data-a="go"><span>חיפוש של ${many.length} השמות</span>${ic('left')}</button></div>`;
+  const r = search(S.q, B.people).slice(0, 12), weak = r.length && r[0].s <= .55, q = esc(S.q.trim());
+  const title = !r.length ? `לא נמצא שם דומה ל"${q}"` : weak ? `אין התאמה טובה ל"${q}". אולי:` : r.length === 1 ? 'התכוונת ל:' : 'למי התכוונת?';
+  return `<div class="panel" aria-live="polite"><h2>${S.queue.length ? `<span>${title} (נשארו עוד ${S.queue.length})</span>` : title}</h2>${r.map(x => personRow(x.p)).join('')}
+    ${!r.length || weak ? `<button class="row alt" data-a="all"><span>בחירה מכל הרשימה</span>${ic('left')}</button>` : ''}${S.asking ? `<button class="row alt" data-a="skip"><span>דילוג על השם הזה</span>${ic('left')}</button>` : ''}</div>`;
+}
+const MISSING = 'אין נתון בקובץ';
+const chosen = () => B.cols.filter(c => S.fields.has(c.i));
+function card(s) {
+  const p = B.people[s.id], [a, ...b] = p.name.split(' ');
+  return `<section class="card"><div class="hd"><div><div class="nm">${esc(a)} <i>${esc(b.join(' '))}</i></div>${p.sub ? `<div class="sub">${esc(p.sub)}</div>` : ''}</div><button class="ib" data-a="del" data-id="${p.id}" aria-label="הסרת ${esc(p.name)}">${ic('x')}</button></div>
+    ${s.from ? `<div class="auto"><span>הושלם מתוך "${esc(s.from)}"</span><button data-a="wrong" data-id="${p.id}">לא התכוונתי</button></div>` : ''}
+    ${chosen().map(c => { const v = p.v[c.i]; return v ? `<button class="val" data-a="one" data-id="${p.id}" data-i="${c.i}" aria-label="העתקת ${esc(c.s)}"><span><small>${esc(c.s)}</small><b><bdi>${esc(v)}</bdi></b></span>${ic('copy')}</button>` : `<div class="val"><span><small>${esc(c.s)}</small><b class="no">${MISSING}</b></span></div>`; }).join('') || '<p class="warn" style="margin:10px 0">לא נבחר אף נתון. בוחרים למעלה מה לשלוף.</p>'}</section>`;
+}
+const message = () => [...S.sel].reverse().map(s => { const p = B.people[s.id]; return `*${p.name}*\n` + chosen().map(c => `${c.s}: ${p.v[c.i] || MISSING}`).join('\n'); }).join('\n\n');
+
+function setQ(v) { S.q = v; $('#q').value = v; }
+function add(id, from) {
+  if (S.sel.some(s => s.id === id)) toast(`${B.people[id].name} כבר ברשימה`);
+  else S.sel.unshift({id, from: from && !B.people[id].sets.includes([...toks(from)].sort().join(' ')) ? from.trim() : ''});
+}
+function go() {                            // Enter: settle every name that is clear, ask about the rest
+  const a = names(S.q); if (!a.length) return;
+  S.queue = [...a, ...(S.asking ? S.queue : [])]; next();
+}
+function next() {
+  S.all = false; S.asking = false;
+  while (S.queue.length) {
+    const q = S.queue.shift(), hit = decide(search(q, B.people));
+    if (hit) { add(hit.p.id, q); continue; }
+    setQ(q); S.asking = true; paint(); scrollTo(0, 0); return;
+  }
+  setQ(''); $('#q').blur(); paint(); scrollTo(0, 0);
+}
+
+const legacyCopy = t => {
+  const a = document.createElement('textarea'); a.value = t; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch {} a.remove(); return ok;
+};
+async function copy(t, done) {
+  let ok = legacyCopy(t);
+  if (!ok) try { await navigator.clipboard.writeText(t); ok = true; } catch {}
+  toast(ok ? done : 'הטלפון חסם את ההעתקה. אפשר להשתמש בכפתור השליחה בוואטסאפ.');
+  return ok;
+}
+function send() {
+  const t = message(), copied = legacyCopy(t);
+  // whatsapp:// opens the app on the phone directly; a wa.me link would pass the details through a web address
+  location.href = 'whatsapp://send?text=' + encodeURIComponent(t);
+  setTimeout(() => { if (!document.hidden) toast(copied ? 'אם וואטסאפ לא נפתח: הטקסט כבר הועתק, ואפשר להדביק אותו בשיחה.' : 'וואטסאפ לא נפתח. אפשר ללחוץ על "העתקה" ולהדביק בשיחה.', 5000); }, 2000);
+}
+
+let tt;
+function toast(m, ms = 2600, undo) {
+  $('#toast').innerHTML = `<div><span>${esc(m)}</span>${undo ? '<button>ביטול</button>' : ''}</div>`;
+  if (undo) $('#toast button').onclick = () => { $('#toast').innerHTML = ''; undo(); };
+  clearTimeout(tt); tt = setTimeout(() => { $('#toast').innerHTML = ''; }, undo ? 5000 : ms);
+}
+function openSheet(title, html) {
+  sheets.push(title); document.body.classList.add('lock');
+  $('#sheet').innerHTML = `<div class="ov" data-a="ov"><div class="sh" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2><button class="tb" data-a="shut">סיום</button></header><div class="bd">${html}</div></div></div>`;
+}
+function closeAll() { sheets.length = 0; document.body.classList.remove('lock'); $('#sheet').innerHTML = ''; }
+function fieldsSheet() {
+  const gs = [...new Set(B.cols.map(c => c.g))];
+  openSheet('אילו נתונים לשלוף', gs.map(g => `<h3>${esc(g)}</h3>` + B.cols.filter(c => c.g === g).map(c => `<button class="ck" role="checkbox" aria-checked="${S.fields.has(c.i)}" data-a="ck" data-i="${c.i}"><i>${ic('check')}</i><span>${esc(c.h)}</span></button>`).join('')).join(''));
+}
+function infoSheet() {
+  openSheet('פרטיות ומידע', `<h3>מה קורה עם הקובץ</h3><p>הקובץ נקרא רק בזיכרון של הטלפון, והדף חסום משליחת נתונים לאינטרנט. שום דבר לא נשמר. האינטרנט משמש רק לטעינת הכלי עצמו ולבדיקה אם יש גרסה חדשה. סגירת הכלי או לחיצה על "קובץ אחר" מוחקות את הנתונים מהזיכרון.</p>
+    <p>מתוך הקובץ נקרא רק הגיליון "${SHEET}". הכלי לא פותח גיליונות אחרים ולא מציג מהם כלום.</p>
+    <h3>מה כן יוצא מהטלפון</h3><p>רק מה ששולחים בוואטסאפ. מה שמעתיקים נשאר בלוח ההעתקה של הטלפון עד ההעתקה הבאה.</p>
+    <h3>התקנה במסך הבית</h3><p>באנדרואיד: בתפריט של כרום בוחרים "הוספה למסך הבית". באייפון: בספארי לוחצים על כפתור השיתוף ובוחרים "הוספה למסך הבית".</p>
+    <h3>כינויים</h3><p>הכלי מכיר כינויים נפוצים, כמו מושיקו למשה. כינוי מיוחד אפשר להוסיף באקסל, בעמודה חדשה שבכותרת שלה מופיעה המילה "כינוי".</p>
+    <h3>היסטוריית גרסאות</h3>${HISTORY.map(h => `<p><b>${h[0]}</b> (${h[1]}): ${esc(h[2])}</p>`).join('')}`);
+}
+
+const A = {
+  reload: () => location.reload(), check: () => checkUpdate(), info: infoSheet, fields: fieldsSheet, close: () => loadScreen(), go, send: () => ready() && send(),
+  shut() { closeAll(); if (B) paint(); },
+  ov(b, e) { if (e.target === b) A.shut(); },
+  clear() { setQ(''); S.queue = []; S.asking = S.all = false; paint(); $('#q').focus(); },
+  all() { const on = !S.all; setQ(''); S.all = on; paint(); scrollTo(0, 0); },
+  pick(b) { add(+b.dataset.id); next(); },
+  skip: () => next(),
+  field(b) { tog(+b.dataset.i); paint(); },
+  ck(b) { b.setAttribute('aria-checked', tog(+b.dataset.i)); },
+  del(b) { const was = [...S.sel], p = B.people[+b.dataset.id]; S.sel = S.sel.filter(s => s.id !== p.id); paint(); toast(`${p.name} הוסר`, 0, () => { S.sel = was; paint(); }); },
+  wipe() { const was = S.sel; S.sel = []; paint(); scrollTo(0, 0); toast('השמות נוקו', 0, () => { S.sel = was; paint(); }); },
+  wrong(b) { const s = S.sel.find(s => s.id === +b.dataset.id); S.sel = S.sel.filter(x => x !== s); setQ(s.from); S.all = false; paint(); scrollTo(0, 0); },
+  one(b) { const c = B.cols.find(c => c.i === +b.dataset.i); copy(B.people[+b.dataset.id].v[c.i], `הועתק: ${c.s}`); },
+  copy() { if (ready()) copy(message(), 'הועתק. עכשיו אפשר להדביק בוואטסאפ.'); }
+};
+const tog = i => { const on = !S.fields.has(i); on ? S.fields.add(i) : S.fields.delete(i); return on; };
+const ready = () => S.fields.size > 0 || (toast('קודם בוחרים איזה נתון לשלוף'), false);
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b, e); });
+
+/* Back button: closes a window, then the search, then warns; leaving needs two presses in a row (same mechanism as the other apps) */
+let guardActive = false;
+function pushGuard() { try { history.pushState({alfon: 1}, ''); } catch {} }
+const onUser = () => { if (!guardActive) { pushGuard(); guardActive = true; } };
+document.addEventListener('pointerdown', onUser, true);
+document.addEventListener('keydown', onUser, true);
+addEventListener('popstate', () => {
+  guardActive = false;
+  if (sheets.length) { A.shut(); pushGuard(); return; }
+  if (B && (S.all || S.q)) { setQ(''); S.queue = []; S.asking = S.all = false; paint(); pushGuard(); return; }
+  toast(B ? 'כדי לצאת יש ללחוץ שוב "הקודם". הנתונים לא יישמרו.' : 'כדי לצאת יש ללחוץ שוב "הקודם"', 2000);
+  setTimeout(() => { if (!guardActive) pushGuard(); }, 2200);
+});
+
+/* the content is covered while another app is in front */
+const shieldOff = () => { if (!document.hidden) document.body.classList.remove('shield'); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) document.body.classList.add('shield'); else shieldOff(); });
+addEventListener('pageshow', shieldOff); addEventListener('focus', shieldOff); addEventListener('pointerdown', shieldOff, true);
+
+/* updates: the page itself has no network access; the service worker compares version numbers and answers in words */
+let upd = ['', ''];
+function updLine() { const e = $('#upd'); if (e) e.innerHTML = `<span>${esc(upd[0])}</span>${upd[1] ? `<button class="tb" data-a="${upd[1]}">${upd[1] === 'reload' ? 'עדכון עכשיו' : 'בדיקה חוזרת'}</button>` : ''}`; }
+async function checkUpdate() {
+  const set = (...a) => { upd = a; updLine(); };
+  set('בודק אם יש גרסה חדשה…', '');
+  const v = await Promise.race([new Promise(ok => setTimeout(ok, 8000)), navigator.serviceWorker.ready.then(r => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = e => ok(e.data); r.active.postMessage('version', [c.port2]); }))]);
+  if (!v) set('אין חיבור, לא נבדק אם יש גרסה חדשה.', 'check');
+  else if (v === VERSION) set('זו הגרסה האחרונה.', '');
+  else set(`יש גרסה חדשה (${v}).`, 'reload');
+}
+loadScreen();
+if (/^http/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(checkUpdate, () => { upd = ['העבודה בלי אינטרנט לא זמינה בדפדפן הזה.', '']; updLine(); });
+</script>
+</body>
+</html>
